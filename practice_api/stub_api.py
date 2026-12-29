@@ -1,8 +1,11 @@
 import os
 
+from time import time
 from fastapi import Depends, FastAPI, Header, HTTPException
+from .booking import booking
 
 app = FastAPI()
+fault = {"mode": "none"} 
 API_KEY = os.getenv("TICKETS_API_KEY", "dev-key")
 
 events = [
@@ -33,3 +36,24 @@ def get_events(_: None = Depends(verify_api_key)) -> list[dict]:
 @app.get("/bookings")
 def get_bookings(_: None = Depends(verify_api_key)) -> list[dict]:
     return bookings
+
+
+@app.post("/bookings", status_code=201, dependencies=[Depends(verify_api_key)])
+def create_booking(booking: booking):
+    if booking.event_id not in events:
+        raise HTTPException(status_code=404, detail="Event not found")
+    
+    taken_seats = sum(b["seats"] for b in bookings if b["event_id"] == booking.event_id)
+    if taken_seats + booking.seats > next(e["capacity"] for e in events if e["id"] == booking.event_id):
+        raise HTTPException(status_code=400, detail="Not enough available seats")
+    row = {"event_id": booking.event_id, "seats": booking.seats, "booked_by": booking.booked_by}
+    bookings.append(row)
+    
+    if fault["mode"] == "slow after save":
+        time.sleep(30)
+    return row
+
+@app.post("/_fault/{mode}")
+def set_fault(mode: str):
+    fault["mode"] = mode
+    return fault
