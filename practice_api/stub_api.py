@@ -3,12 +3,12 @@ import os
 from time import time
 from fastapi import Depends, FastAPI, Header, HTTPException
 from .booking import booking
+from mcp.server.mcpserver.exceptions import ToolError
 
 
 app = FastAPI()
 fault = {"mode": "none"} 
 API_KEY = os.getenv("TICKETS_API_KEY", "dev-key")
-
 
 events = [
     {"id": "rock", "name": "Rock Festival", "date": "2027-03-02", "capacity": 100},
@@ -21,7 +21,6 @@ bookings = [
     {"event_id": "jazz", "seats": 45, "cost_center": "ARTS"},
     {"event_id": "comedy", "seats": 37, "cost_center": "FUN"},
 ]
-
 
 def verify_api_key(
     x_api_key: str = Header(..., alias="X-API-Key"),
